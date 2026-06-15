@@ -61,10 +61,9 @@ def run(
         print(f"[{product}] 无变化，跳过翻译")
         return
 
-    print(f"[{product}] 调用 Claude 翻译...")
-    claude_result = claude_translate(delta, terms, claude_api_key)
     print(f"[{product}] 调用通义千问翻译...")
     tongyi_result = tongyi_translate(delta, terms, tongyi_api_key)
+    claude_result = {}  # Claude 暂未启用，后续接入可取消此行
 
     merged_delta = merge(claude_result, tongyi_result, terms)
 
@@ -104,7 +103,7 @@ def run(
     pr_body = f"""## AI 翻译：{product} {version}
 
 - 新增/修改字符串：**{len(merged_delta)}** 条
-- 翻译引擎：Claude (主) + 通义千问 (补充)
+- 翻译引擎：通义千问（qwen-max）
 
 ### 质量检查报告
 ```
