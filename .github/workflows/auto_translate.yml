@@ -42,7 +42,7 @@ jobs:
       - name: Run translation pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.STRINGS_REPO_TOKEN }}
         run: |
           python -m translate.pipeline \

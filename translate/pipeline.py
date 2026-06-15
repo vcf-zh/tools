@@ -5,7 +5,7 @@ from pathlib import Path
 from github import Github
 from diff.version_diff import load_json_file, compute_delta
 from translate.gemini_engine import translate as gemini_translate
-from translate.tongyi_engine import translate as tongyi_translate
+from translate.minimax_engine import translate as minimax_translate
 from translate.merge_results import merge
 from validate.check import run_all_checks, format_report
 
@@ -33,7 +33,7 @@ def run(
     product: str,
     strings_root: str,
     gemini_api_key: str,
-    tongyi_api_key: str,
+    minimax_api_key: str,
     github_token: str,
     dry_run: bool = False,
 ) -> None:
@@ -63,10 +63,10 @@ def run(
 
     print(f"[{product}] 调用 Gemini 翻译...")
     gemini_result = gemini_translate(delta, terms, gemini_api_key)
-    print(f"[{product}] 调用通义千问翻译...")
-    tongyi_result = tongyi_translate(delta, terms, tongyi_api_key)
+    print(f"[{product}] 调用 MiniMax 翻译...")
+    minimax_result = minimax_translate(delta, terms, minimax_api_key)
 
-    merged_delta = merge(gemini_result, tongyi_result, terms)
+    merged_delta = merge(gemini_result, minimax_result, terms)
 
     old_zh = get_current_zh(root, version, product)
     final_zh = {**old_zh, **merged_delta}
@@ -104,7 +104,7 @@ def run(
     pr_body = f"""## AI 翻译：{product} {version}
 
 - 新增/修改字符串：**{len(merged_delta)}** 条
-- 翻译引擎：Gemini 2.0 Flash (主) + 通义千问 (补充)
+- 翻译引擎：Gemini 2.0 Flash (主) + MiniMax (补充)
 
 ### 质量检查报告
 ```
@@ -141,7 +141,7 @@ if __name__ == '__main__':
         product=args.product,
         strings_root=args.strings_root,
         gemini_api_key=os.environ.get('GEMINI_API_KEY', ''),
-        tongyi_api_key=os.environ.get('DASHSCOPE_API_KEY', ''),
+        minimax_api_key=os.environ.get('MINIMAX_API_KEY', ''),
         github_token=os.environ.get('GITHUB_TOKEN', ''),
         dry_run=args.dry_run,
     )
