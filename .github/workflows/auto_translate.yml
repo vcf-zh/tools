@@ -1,0 +1,51 @@
+name: Auto Translate
+
+on:
+  repository_dispatch:
+    types: [strings-updated]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: VCF 版本（如 9.0）
+        required: true
+        default: '9.0'
+      product:
+        description: 产品（vsphere/vsan/nsx/operations）
+        required: true
+        default: 'vsphere'
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+        with:
+          repository: vcf-zh/tools
+
+      - name: Checkout strings
+        uses: actions/checkout@v4
+        with:
+          repository: vcf-zh/strings
+          path: strings
+          token: ${{ secrets.STRINGS_REPO_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run translation pipeline
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.STRINGS_REPO_TOKEN }}
+        run: |
+          python -m translate.pipeline \
+            --version ${{ github.event.inputs.version || github.event.client_payload.version }} \
+            --product ${{ github.event.inputs.product || github.event.client_payload.product }} \
+            --strings-root ./strings
