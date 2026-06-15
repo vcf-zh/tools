@@ -1,0 +1,50 @@
+name: Translate Issue Strings
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  translate:
+    if: github.event.label.name == 'new-strings'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tools
+        uses: actions/checkout@v4
+
+      - name: Checkout strings
+        uses: actions/checkout@v4
+        with:
+          repository: vcf-zh/strings
+          path: strings
+          token: ${{ secrets.STRINGS_REPO_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Translate and update lookup.json
+        env:
+          MINIMAX_API_KEY: ${{ secrets.MINIMAX_API_KEY }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ secrets.STRINGS_REPO_TOKEN }}
+        run: python -m translate.from_issue
+
+      - name: Comment on issue
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.STRINGS_REPO_TOKEN }}
+          script: |
+            github.rest.issues.createComment({
+              owner: 'vcf-zh',
+              repo: 'strings',
+              issue_number: ${{ github.event.issue.number }},
+              body: '✅ 翻译完成，lookup.json 已更新。扩展点击「立即更新翻译包」即可获取最新译文。'
+            })
