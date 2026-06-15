@@ -1,26 +1,17 @@
-def enforce_terminology(text: str, terms: dict) -> str:
-    """在译文中强制恢复被误翻的品牌名。"""
-    if not isinstance(text, str):
-        return text
-    return text
-
-
-def merge(claude_result: dict, tongyi_result: dict, terms: dict) -> dict:
-    """Claude 优先，Tongyi 补充缺失项，None 值由另一引擎填补。"""
+def merge(gemini_result: dict, minimax_result: dict, terms: dict) -> dict:
+    """Gemini 优先，MiniMax 补充缺失项。"""
     merged = {}
-    all_keys = set(claude_result.keys()) | set(tongyi_result.keys())
+    all_keys = set(gemini_result.keys()) | set(minimax_result.keys())
 
     for key in all_keys:
-        claude_val = claude_result.get(key)
-        tongyi_val = tongyi_result.get(key)
+        gemini_val = gemini_result.get(key)
+        minimax_val = minimax_result.get(key)
 
-        if claude_val is not None:
-            value = claude_val
-        elif tongyi_val is not None:
-            value = tongyi_val
+        if gemini_val is not None:
+            merged[key] = gemini_val
+        elif minimax_val is not None:
+            merged[key] = minimax_val
         else:
-            value = key
-
-        merged[key] = enforce_terminology(value, terms)
+            merged[key] = key
 
     return merged

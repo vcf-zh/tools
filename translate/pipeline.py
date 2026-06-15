@@ -2,7 +2,8 @@ import json
 import os
 import sys
 from pathlib import Path
-from github import Github
+from github import Github, Auth
+from github.GithubException import GithubException
 from diff.version_diff import load_json_file, compute_delta
 from translate.gemini_engine import translate as gemini_translate
 from translate.minimax_engine import translate as minimax_translate
@@ -68,6 +69,12 @@ def run(
 
     merged_delta = merge(gemini_result, minimax_result, terms)
 
+    # 强制修正：delta 中英文值本身就是品牌词时，译文必须等于英文原文
+    keep_terms = {k for k, v in terms.items() if v.get('keep_original') and not k.startswith('_')}
+    for key, en_val in delta.items():
+        if en_val in keep_terms and key in merged_delta:
+            merged_delta[key] = en_val
+
     old_zh = get_current_zh(root, version, product)
     final_zh = {**old_zh, **merged_delta}
 
@@ -87,11 +94,19 @@ def run(
     zh_path = f"versions/{version}/{product}/zh_CN.json"
     content = json.dumps(final_zh, ensure_ascii=False, indent=2)
 
-    g = Github(github_token)
+    g = Github(auth=Auth.Token(github_token))
     repo = g.get_repo(STRINGS_REPO)
     main_sha = repo.get_branch("main").commit.sha
 
-    repo.create_git_ref(f"refs/heads/{branch_name}", main_sha)
+    try:
+        repo.create_git_ref(f"refs/heads/{branch_name}", main_sha)
+    except GithubException as e:
+        if e.status == 422:  # Reference already exists
+            ref = repo.get_git_ref(f"heads/{branch_name}")
+            ref.delete()
+            repo.create_git_ref(f"refs/heads/{branch_name}", main_sha)
+        else:
+            raise
 
     try:
         existing = repo.get_contents(zh_path, ref="main")
